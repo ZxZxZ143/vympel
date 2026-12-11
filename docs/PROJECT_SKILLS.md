@@ -3063,6 +3063,8 @@
 
 ## Last Updated
 
+2026-12-12 — Deploy-script gotcha: never use `curl ... | grep -q` under `set -o pipefail` (grep exits early, curl gets SIGPIPE, the pipeline fails and the ERR trap rolls back a healthy release); capture the response into a variable first. Transient Maven Central 429 / GHCR EOF in Release Images: `gh run rerun <id> --failed`.
+
 2026-12-11 — Gotcha: Release Images re-runs `npm audit --audit-level=high` and Trivy HIGH/CRITICAL (`ignore-unfixed`) on every dispatch, so a release can fail on advisories published after the last deploy even when the change is unrelated. Fix by bumping deps/OS packages (pinned exact `next` + `eslint-config-next`; `--only-upgrade` with a `dpkg --compare-versions` floor in `vympel_back/Dockerfile`), never by lowering the gate. Regenerate lockfiles with the CI npm (`npx -y npm@10.9 install --package-lock-only`): local npm 11 drops nested bundled `@emnapi/*` entries and CI `npm ci` (Node 22 / npm 10) then fails with `Missing: @emnapi/runtime from lock file`.
 
 2026-12-11 — Added the page-level JSON-LD pattern (home `Organization`/`WebSite`). Gotcha: users search the brand in Cyrillic («вымпел»), so RU/KZ titles must carry «Вымпел», not only the Latin «Vympel». Local `next build` with `NEXT_PUBLIC_SITE_URL=https://vympel.kz SITE_INDEXING_ENABLED=true` succeeds even when the API base URL is wrong (home carousels log `ApiError` and fall back).

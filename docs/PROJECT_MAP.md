@@ -1313,6 +1313,8 @@ The 2026-11-24 public domain contract supersedes the preview one for the live VM
 
 ## Last Updated
 
+2026-12-12 — Deployed `09ee78b` (SEO + security refresh) to `https://vympel.kz` via [Release Images 48855137662](https://github.com/ZxZxZ143/vympel/actions/runs/48855137662); backend/storefront/CRM recreated, no migration (93), data services unchanged, backup `/var/backups/vympel/releases/20261211-efb591e`. [Report](tasks/seo-security-release-2026-12-11/DEPLOY.md)
+
 2026-12-11 — Security refresh to unblock Release Images: storefront and CRM `next`/`eslint-config-next` 16.4.3 → 16.5.1 plus `npm audit fix` (cross-spawn critical, ws high; storefront keeps 5 moderate via `@svgr/webpack`/`css-what`); storefront/CRM runtime images also `apk upgrade` `busybox`/`busybox-binsh`/`ssl_client` (CVE-2026-140044, fixed in 1.37.0-r32); backend runtime image force-upgrades `libc6`/`libc-bin`/`locales` to ≥ 2.35-0ubuntu3.19 (CVE-2026-136270).
 
 2026-12-11 — RU/KZ home titles and descriptions (and RU about title) now lead with Cyrillic «Вымпел (Vympel)» because Search Console showed the brand query «вымпел» with impressions but no clicks; added home `Organization`/`WebSite` JSON-LD (`buildHomeStructuredData`, `hrefLangTag`). Storefront only, no API/schema change; not deployed yet.
