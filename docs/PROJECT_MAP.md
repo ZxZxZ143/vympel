@@ -1313,6 +1313,8 @@ The 2026-11-24 public domain contract supersedes the preview one for the live VM
 
 ## Last Updated
 
+2026-12-11 — Security refresh to unblock Release Images: storefront and CRM `next`/`eslint-config-next` 16.4.3 → 16.5.1 plus `npm audit fix` (cross-spawn critical, ws high; storefront keeps 5 moderate via `@svgr/webpack`/`css-what`); backend runtime image force-upgrades `libc6`/`libc-bin`/`locales` to ≥ 2.35-0ubuntu3.19 (CVE-2026-136270).
+
 2026-12-11 — RU/KZ home titles and descriptions (and RU about title) now lead with Cyrillic «Вымпел (Vympel)» because Search Console showed the brand query «вымпел» with impressions but no clicks; added home `Organization`/`WebSite` JSON-LD (`buildHomeStructuredData`, `hrefLangTag`). Storefront only, no API/schema change; not deployed yet.
 
 2026-12-02 — No code or structure changes; prepared a hh.ru portfolio description of the project in chat.
