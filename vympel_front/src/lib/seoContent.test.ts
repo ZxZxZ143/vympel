@@ -20,9 +20,10 @@ describe("localized SEO content", () => {
             expect(descriptions.size).toBe(pages.length);
         }
         expect(staticSeoContent(LocaleEnum.RU, "home").title)
-            .toBe("Vympel — официальный дистрибьютор премиальных часов");
+            .toBe("Вымпел (Vympel) — официальный дистрибьютор премиальных часов");
         expect(staticSeoContent(LocaleEnum.KZ, "home").title)
-            .toBe("Vympel — премиум сағаттардың ресми дистрибьюторы");
+            .toBe("Вымпел (Vympel) — премиум сағаттардың ресми дистрибьюторы");
+        expect(staticSeoContent(LocaleEnum.RU, "home").description).toMatch(/^Вымпел \(Vympel\)/);
         expect(staticSeoContent(LocaleEnum.EN, "home").title)
             .toBe("Vympel — official distributor of premium watches");
         expect(staticSeoContent(LocaleEnum.EN, "home").description).not.toMatch(/[А-Яа-яӘәҒғҚқҢңӨөҰұҮүҺһІі]/);

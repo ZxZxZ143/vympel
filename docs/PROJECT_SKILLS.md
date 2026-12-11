@@ -2,6 +2,12 @@
 
 ## Frontend Patterns That Work
 
+### Page-level JSON-LD in the App Router
+
+* **When to use:** Adding schema.org data to a public storefront page.
+* **How:** Build the object in `src/lib/structuredData.ts`, serialize with `serializeJsonLd` (escapes `<`), render `<script type="application/ld+json">` from the server page only behind `isSiteIndexingEnabled()`, and take the origin from `requireCanonicalSiteUrl()`. Verify with an indexing-enabled `next build` and grep `.next/server/app/<locale>.html`.
+* **Why:** Keeps staging/default builds free of structured data and keeps URLs on the approved origin.
+
 ### Bound carousel image resources independently of card content
 
 * **When to use:** Native lazy loading requests horizontally distant product originals, particularly under changed browser effective-connection conditions.
@@ -1428,6 +1434,20 @@
 * **Why:** The gallery follows saved order, cards and detail start from the explicit main image, thumbnails never overflow the hero area, slider/lightbox state stays synchronized, and broken media does not collapse layout or leak a browser broken-image icon.
 
 ## Common Mistakes - DO NOT REPEAT
+
+### ❌ Enabling storefront indexing only in the runtime env
+
+* **What happened:** Turning `SITE_INDEXING_ENABLED` on is not enough at runtime: `next.config.mjs` `headers()` bakes `X-Robots-Tag: noindex` at build time and Home/About (`revalidate=30`) are prerendered with noindex meta. The first indexing rehearsal also returned 500 on every page.
+* **Root cause:** Indexing is a build-time decision; and with indexing on, `readSiteIndexingPolicy` requires an HTTPS `NEXT_PUBLIC_SITE_URL` at runtime, while compose defaults it to `http://localhost:3200`.
+* **Fix:** Build with the Release Images `site_indexing_enabled=true` input and set `NEXT_PUBLIC_SITE_URL` to the approved origin in the rehearsal jobs and the VM env.
+* **How to avoid:** Change indexing only via a new image; verify with `deployment/scripts/verify-public-indexing.sh`.
+
+### ❌ Issuing a Let's Encrypt certificate while a stale AAAA record exists
+
+* **What happened:** certbot for `vympel.kz` failed with 404: validation went over IPv6 to the previous host `2a00:5da0:1000::112`.
+* **Root cause:** Let's Encrypt prefers AAAA; the VM has no IPv6. After deletion at ps.kz, `ns1.ps.kz` lagged `ns.ps.kz` by a zone serial for some minutes.
+* **Fix:** Delete the AAAA record, wait until both `ns1.ps.kz` and `ns.ps.kz` return the same SOA serial and no AAAA, then rerun certbot.
+* **How to avoid:** Before certbot, check A and AAAA on every authoritative nameserver, not on a public resolver.
 
 ### ❌ Reading lazy JPA associations in a non-transactional public read (and `Optional.orElse(proxy.getX())`)
 
@@ -3042,6 +3062,12 @@
 * **Why:** Source props alone are not the browser contract. Shared gallery/selector URLs must be counted once, and responsive gallery bytes may add traffic while the selector still needs the original. Twenty real read-only observations passed; local derivative-byte estimates are not deployed AFTER results.
 
 ## Last Updated
+
+2026-12-11 — Added the page-level JSON-LD pattern (home `Organization`/`WebSite`). Gotcha: users search the brand in Cyrillic («вымпел»), so RU/KZ titles must carry «Вымпел», not only the Latin «Vympel». Local `next build` with `NEXT_PUBLIC_SITE_URL=https://vympel.kz SITE_INDEXING_ENABLED=true` succeeds even when the API base URL is wrong (home carousels log `ApiError` and fall back).
+
+2026-12-02 — No new technical lessons; prepared a hh.ru portfolio description of the project in chat (sources: README overview + PROJECT_MAP tech stack).
+
+2026-11-24 — vympel.kz cutover lessons: indexing is build-time (headers + prerendered pages) and needs an HTTPS runtime `NEXT_PUBLIC_SITE_URL`; stale AAAA blocks Let's Encrypt and ps.kz secondaries lag; QEMU ARM64 rehearsals need curl retries for the sitemap; direct pushes to `main` need explicit user approval (auto mode blocks them). Root `/` answers 307 to `/ru`. [Report](tasks/vympel-kz-domain-2026-11-24/DEPLOY.md)
 
 2026-11-14 — Diagnosed staging accessory product pages (500 from `LazyInitializationException` in `AccessoryDetailService`) via backend container logs over a 1h OS Login key + IAP tunnel; recorded the lazy-association/`orElse` mistake and the no-test-transaction regression pattern. Deployed as `9db9e85` (no migration; backend-only diff guarded in the deploy script). An image publication takes ~20 min, so a 1h OS Login key registered for diagnosis may only just cover the rollout; check expiry before starting the backup.
 

@@ -52,6 +52,38 @@ export function buildBreadcrumbStructuredData(items: BreadcrumbItem[]) {
     };
 }
 
+const SITE_NAME = "Vympel";
+const SITE_ALTERNATE_NAMES = ["Вымпел"];
+
+/**
+ * Organization + WebSite for the home page. Only identity facts the site already shows:
+ * no address, phone, logo or social profiles are invented here.
+ */
+export function buildHomeStructuredData(siteUrl: URL, inLanguage: string) {
+    const origin = new URL("/", siteUrl).toString();
+    const organizationId = `${origin}#organization`;
+    return [
+        {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": organizationId,
+            name: SITE_NAME,
+            alternateName: SITE_ALTERNATE_NAMES,
+            url: origin,
+        },
+        {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": `${origin}#website`,
+            name: SITE_NAME,
+            alternateName: SITE_ALTERNATE_NAMES,
+            url: origin,
+            inLanguage,
+            publisher: {"@id": organizationId},
+        },
+    ];
+}
+
 export function serializeJsonLd(value: unknown): string {
     return JSON.stringify(value).replace(/</g, "\\u003c");
 }

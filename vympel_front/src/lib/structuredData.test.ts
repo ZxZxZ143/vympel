@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 import type {IProductDetails} from "@/api/types/ProductTypes";
-import {buildBreadcrumbStructuredData, buildProductStructuredData, serializeJsonLd} from "./structuredData";
+import {buildBreadcrumbStructuredData, buildHomeStructuredData, buildProductStructuredData, serializeJsonLd} from "./structuredData";
 
 const product: IProductDetails = {
     id: 7,
@@ -44,5 +44,25 @@ describe("structured data", () => {
         ]);
         expect(schema.itemListElement.map((item) => item.position)).toEqual([1, 2]);
         expect(schema.itemListElement[1].name).toBe(product.name);
+    });
+
+    it("describes the home page organization and website with identity facts only", () => {
+        const [organization, website] = buildHomeStructuredData(new URL("https://shop.example.com/"), "ru");
+        expect(organization).toEqual({
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "@id": "https://shop.example.com/#organization",
+            name: "Vympel",
+            alternateName: ["Вымпел"],
+            url: "https://shop.example.com/",
+        });
+        expect(website).toMatchObject({
+            "@type": "WebSite",
+            url: "https://shop.example.com/",
+            inLanguage: "ru",
+            publisher: {"@id": "https://shop.example.com/#organization"},
+        });
+        expect(organization).not.toHaveProperty("sameAs");
+        expect(organization).not.toHaveProperty("logo");
     });
 });

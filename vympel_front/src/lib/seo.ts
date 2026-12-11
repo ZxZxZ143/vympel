@@ -12,6 +12,10 @@ const HREF_LANG: Record<LocaleEnum, string> = {
     [LocaleEnum.EN]: "en",
 };
 
+export function hrefLangTag(locale: LocaleEnum): string {
+    return HREF_LANG[locale];
+}
+
 const OPEN_GRAPH_LOCALE: Record<LocaleEnum, string> = {
     [LocaleEnum.RU]: "ru_RU",
     [LocaleEnum.KZ]: "kk_KZ",
