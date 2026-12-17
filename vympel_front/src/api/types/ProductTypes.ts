@@ -10,7 +10,9 @@ export interface IProductListParams {
     filters?: Record<string, string[]>,
     page?: number,
     size?: number,
-    sort?: ProductSortEnum
+    sort?: ProductSortEnum,
+    /** Server pages only: reuse the response for this long instead of reading live data. */
+    revalidateSeconds?: number
 }
 
 export interface IProductFeature {

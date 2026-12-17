@@ -16,7 +16,7 @@ import {PUBLIC_BREADCRUMB_SEPARATOR} from "@/config/publicBreadcrumb";
 import CmsResponsiveImage from "@/components/ui/shared/CmsResponsiveImage";
 import {cmsImageSources, findCmsBlock} from "@/utils/cmsContent";
 
-import Pagination from "@/components/ui/shared/Pagination";
+import BrandPagination from "@/components/BrandPage/BrandPagination";
 import type {BrandProductsData} from "@/lib/brandPageData";
 import HomeMotion from "@/components/HomePage/HomeMotion";
 
@@ -43,6 +43,8 @@ const BrandPage = async ({locale, brandSlug, initialBrand, productsData}: Props)
     const cmsBlocks = cmsPage?.blocks ?? [];
     const heroBlock = findCmsBlock(cmsBlocks, `brands.${brand.slug}.heroBanner`);
     const heroImages = cmsImageSources(heroBlock, locale, brand.brandBannerSrc);
+    // An uploaded CMS image always wins. The CMS default is the bundled banner itself plus a ?v= freshness query.
+    const heroMobile = heroImages.mobile.split("?", 1)[0] === brand.brandBannerSrc ? brand.brandBannerMobileSrc : heroImages.mobile;
     const {brandFilterValue, result} = productsData;
     const pageData = result.status === "success" ? result.page : null;
     const products = pageData?.content ?? [];
@@ -105,7 +107,7 @@ const BrandPage = async ({locale, brandSlug, initialBrand, productsData}: Props)
 
                     <BrandImage
                         src={heroImages.desktop}
-                        mobileSrc={heroImages.mobile}
+                        mobileSrc={heroMobile}
                         fallbackSrc={heroImages.fallback}
                         alt={t("brandBannerAlt", {brand: brand.displayName})}
                         fallback={t("bannerFallback", {brand: brand.displayName})}
@@ -173,7 +175,7 @@ const BrandPage = async ({locale, brandSlug, initialBrand, productsData}: Props)
                     ) : products.length ? (
                         <div className="relative w-full">
                             <BrandProductsGrid products={products}/>
-                            {pageData && <Pagination pageData={pageData} scrollTargetId="brand-product-list"/>}
+                            {pageData && <BrandPagination pageData={pageData} path={routes.brand(brand.slug)} scrollTargetId="brand-product-list"/>}
                         </div>
                     ) : (
                         <Text size="bodySm" colors="secondary" className="mt-8">

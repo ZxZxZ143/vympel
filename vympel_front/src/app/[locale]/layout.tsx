@@ -28,6 +28,8 @@ const fontMono = Judson({
     variable: "--font-family-mono",
     subsets: ["latin", "vietnamese"],
     weight: ["400", "700"],
+    // Latin-only section titles: never compete with the first screen's image and body text.
+    preload: false,
 });
 
 const fontHeading = Montaga({
@@ -40,10 +42,14 @@ const fontFooter = Montserrat({
     variable: "--font-family-footer",
     subsets: ["latin", "cyrillic", "cyrillic-ext"],
     weight: ["400", "700", "200", "500", "600", "300"],
+    // Footer only, far below the first screen.
+    preload: false,
 })
 
 export async function generateMetadata({params}: {params: Promise<{locale: LocaleEnum}>}): Promise<Metadata> {
     const {locale} = await params;
+    // Dotted paths such as /llms.txt skip the proxy and land here as an unknown locale.
+    if (!routing.locales.includes(locale)) return {};
     const fallback = staticSeoContent(locale, "home");
     return {title: fallback.title, description: fallback.description};
 }

@@ -16,8 +16,17 @@ const numericClass = `${controlClass} max-lg:size-[var(--pagination-mobile-size)
 type Props = {pageData: Page<unknown>; scrollTargetId?: string};
 
 export default function Pagination({pageData, scrollTargetId}: Props) {
+    const {pageHref} = usePagination(pageData, scrollTargetId);
+    return <PaginationView pageData={pageData} pageHref={pageHref}/>;
+}
+
+type ViewProps = {pageData: Page<unknown>; pageHref: (page: number) => string};
+
+/** The response owns current page and size; never infer brand size from catalog defaults. */
+export function PaginationView({pageData, pageHref}: ViewProps) {
     const t = useTranslations("pagination");
-    const {page, size, pageHref} = usePagination(pageData, scrollTargetId);
+    const page = pageData.number + 1;
+    const size = pageData.size;
     const rangesRef = useRef<HTMLDivElement>(null);
     const pagesRef = useRef<HTMLDivElement>(null);
     useEffect(() => {

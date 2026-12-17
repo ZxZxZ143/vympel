@@ -132,6 +132,7 @@ type ProductSeoSource = {
     name: string;
     model?: string | null;
     brand?: {name?: string | null} | null;
+    category?: {name?: string | null} | null;
     description?: {content?: string | null; shortText?: string | null; title?: string | null} | null;
 };
 
@@ -144,20 +145,41 @@ export function productSeoContent(locale: LocaleEnum, product: ProductSeoSource)
             ? [brand, model && !containsIdentity(name, model) ? model : "", name]
             : [name, model && !containsIdentity(name, model) ? model : ""]
     ).filter(Boolean).join(" ") || "Vympel";
+    const categoryName = plainSeoText(product.category?.name ?? "");
+    const category = categoryName && !containsIdentity(productTitle, categoryName) ? categoryName : "";
     const availableDescription = [
         product.description?.shortText,
         product.description?.content,
         product.description?.title,
-    ].map((value) => plainSeoText(value ?? "")).find(Boolean);
+    ].map((value) => plainSeoText(withoutHeadingLines(value ?? "")) || plainSeoText(value ?? "")).find(Boolean);
     const fallback = locale === LocaleEnum.RU
         ? `${productTitle} в каталоге Vympel.`
         : locale === LocaleEnum.KZ
             ? `${productTitle} Vympel каталогында.`
             : `${productTitle} in the Vympel catalog.`;
     return {
-        title: `${productTitle} — Vympel`,
-        description: concise(availableDescription || fallback),
+        title: productSeoTitle(locale, productTitle, category),
+        description: concise([productSeoLead(locale, categoryName), availableDescription || fallback].filter(Boolean).join(" ")),
     };
+}
+
+/** Only Russian reads naturally with the plural category first; the other locales append it. */
+function productSeoTitle(locale: LocaleEnum, productTitle: string, category: string): string {
+    if (locale === LocaleEnum.RU) return `${category ? `${category} ` : ""}${productTitle} — Vympel, Алматы`;
+    const city = locale === LocaleEnum.KZ ? "Алматы" : "Almaty";
+    return category ? `${productTitle} — ${category} | Vympel, ${city}` : `${productTitle} — Vympel, ${city}`;
+}
+
+function productSeoLead(locale: LocaleEnum, categoryName: string): string {
+    if (!categoryName) return "";
+    if (locale === LocaleEnum.RU) return `${categoryName}, магазин Vympel в Алматы.`;
+    if (locale === LocaleEnum.KZ) return `${categoryName}, Алматыдағы Vympel дүкені.`;
+    return `${categoryName} at the Vympel store in Almaty.`;
+}
+
+/** Markdown headings repeat the model name; search snippets should start with the copy itself. */
+function withoutHeadingLines(value: string): string {
+    return value.replace(/^\s{0,3}#{1,6}\s+.*$/gm, " ");
 }
 
 export function plainSeoText(value: string): string {

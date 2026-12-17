@@ -6,6 +6,7 @@ import {LocaleEnum} from "@/i18n/routing";
 import {localizedPath, privatePageMetadata, publicSeoMetadata, requireCanonicalSiteUrl} from "@/lib/seo";
 import {productSeoContent, staticSeoContent} from "@/lib/seoContent";
 import {loadProductPageData} from "@/lib/productPageData";
+import {loadProductPageExtras} from "@/lib/productPageExtras";
 import {isSiteIndexingEnabled} from "@/lib/siteIndexing";
 import {buildBreadcrumbStructuredData, buildProductStructuredData, serializeJsonLd} from "@/lib/structuredData";
 import {getTranslations} from "next-intl/server";
@@ -38,6 +39,7 @@ export async function generateMetadata({params}: Props) {
 
 export default async function Page({params}: Props) {
     const {id, locale} = await params;
+    void loadProductPageExtras(id, locale);
     const result = await loadProductPageData(id, locale);
     if (result.status === "not_found") notFound();
     if (result.status === "transient_error" && result.error) console.error(result.error);

@@ -3,7 +3,7 @@ import {LocaleEnum} from "@/i18n/routing";
 import {publicSeoMetadata} from "@/lib/seo";
 import {staticSeoContent} from "@/lib/seoContent";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 30;
 
 type Props = {
     params: Promise<{

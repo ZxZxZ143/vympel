@@ -1,5 +1,5 @@
 import HomePage from "@/screens/HomePage";
-import {LocaleEnum} from "@/i18n/routing";
+import {LocaleEnum, routing} from "@/i18n/routing";
 import {getTranslations} from "next-intl/server";
 import {hrefLangTag, publicSeoMetadata, requireCanonicalSiteUrl} from "@/lib/seo";
 import {staticSeoContent} from "@/lib/seoContent";
@@ -16,6 +16,7 @@ type Props = {
 
 export async function generateMetadata({params}: Props) {
     const {locale} = await params;
+    if (!routing.locales.includes(locale)) return {};
     return publicSeoMetadata(locale, [], staticSeoContent(locale, "home"));
 }
 

@@ -5,7 +5,6 @@ import {usePathname} from "@/i18n/navigation";
 import type {Page} from "@/api/types/PageType";
 import {paginationHref} from "@/lib/paginationUrl";
 
-/** The response owns current page and size; never infer brand size from catalog defaults. */
 export function usePagination(pageData: Page<unknown>, scrollTargetId?: string) {
     const pathname = usePathname();
     const searchParams = useSearchParams();

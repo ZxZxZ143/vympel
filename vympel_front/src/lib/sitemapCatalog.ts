@@ -44,6 +44,8 @@ export async function fetchSitemapCatalog(
         throw new Error("Public category API returned an invalid category route");
     }
 
+    const listedCategories = await withoutEmptyCategories(categories, baseApiUrl, fetcher);
+
     const products: IProduct[] = [];
     let pageNumber = 0;
     let totalPages = 1;
@@ -66,7 +68,7 @@ export async function fetchSitemapCatalog(
         pageNumber += 1;
     }
 
-    return {categories, products};
+    return {categories: listedCategories, products};
 }
 
 type SitemapRoute = {
@@ -116,6 +118,27 @@ export function buildSitemap(
     }
 
     return [...entries.values()].sort((left, right) => left.url.localeCompare(right.url));
+}
+
+/** Empty categories are noindex on the page, so they leave the sitemap and return with their first product. */
+async function withoutEmptyCategories(
+    categories: ICategory[],
+    baseApiUrl: URL,
+    fetcher: FetchLike,
+): Promise<ICategory[]> {
+    const listed: ICategory[] = [];
+    for (const category of categories) {
+        const url = new URL("product/catalog/ru", baseApiUrl);
+        url.searchParams.set("categoryCode", category.code);
+        url.searchParams.set("page", "0");
+        url.searchParams.set("size", "1");
+        const payload = await (await fetchWithTimeout(url, fetcher)).json() as {totalElements?: unknown} | null;
+        if (typeof payload?.totalElements !== "number") {
+            throw new Error("Public product API returned an invalid category total");
+        }
+        if (payload.totalElements > 0) listed.push(category);
+    }
+    return listed;
 }
 
 async function fetchWithTimeout(url: URL, fetcher: FetchLike): Promise<Response> {

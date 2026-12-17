@@ -37,6 +37,11 @@ function boundedSignal(callerSignal?: AbortSignal, timeoutMs = PUBLIC_API_TIMEOU
     return callerSignal ? AbortSignal.any([callerSignal, timeoutSignal]) : timeoutSignal;
 }
 
+/** Live data by default; cached pages opt in to the same bounded reuse as the home rails. */
+function readPolicy(revalidateSeconds?: number): RequestInit {
+    return revalidateSeconds ? {next: {revalidate: revalidateSeconds}} : {cache: "no-cache"};
+}
+
 class PublicController {
     private baseApiUrl: string | undefined = process.env.BASE_API_PUBLIC ?? process.env.NEXT_PUBLIC_BASE_API_PUBLIC
 
@@ -319,7 +324,7 @@ class PublicController {
 
         const res = await fetch(url.toString(), {
             method: "GET",
-            cache: "no-cache",
+            ...readPolicy(params.revalidateSeconds),
             signal: boundedSignal(),
         })
 
@@ -366,7 +371,7 @@ class PublicController {
         return Array.isArray(payload) ? payload : []
     }
 
-    public async getCatalogFilters(lang: LocaleEnum, categoryCode?: string, selection?: URLSearchParams, signal?: AbortSignal): Promise<ICatalogFiltersResponse | null> {
+    public async getCatalogFilters(lang: LocaleEnum, categoryCode?: string, selection?: URLSearchParams, signal?: AbortSignal, revalidateSeconds?: number): Promise<ICatalogFiltersResponse | null> {
         const base = this.getBaseUrl()
 
         if (!base) {
@@ -386,7 +391,7 @@ class PublicController {
 
         const res = await fetch(url.toString(), {
             method: "GET",
-            cache: "no-cache",
+            ...readPolicy(revalidateSeconds),
             signal: boundedSignal(signal),
         })
 

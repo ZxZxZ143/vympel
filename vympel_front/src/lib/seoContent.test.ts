@@ -51,7 +51,7 @@ describe("localized SEO content", () => {
                 shortText: "<p>Original <strong>men's watch</strong> &amp; warranty support.</p>",
             },
         });
-        expect(product.title).toBe("Romanson TM9A19MMW(BK) — Vympel");
+        expect(product.title).toBe("Romanson TM9A19MMW(BK) — Vympel, Almaty");
         expect(product.description).toBe("Original men's watch & warranty support.");
         expect(product.description).not.toMatch(/[<>*_`]|\s{2,}/);
     });
@@ -63,10 +63,37 @@ describe("localized SEO content", () => {
             brand: {name: "Romanson"},
             description: {content: `[Collection](https://example.test) ${"reliable mechanical watch ".repeat(12)}final word`},
         });
-        expect(product.title).toBe("Romanson M-1 Classic — Vympel");
+        expect(product.title).toBe("Romanson M-1 Classic — Vympel, Almaty");
         expect(product.description.length).toBeLessThanOrEqual(160);
         expect(product.description).toMatch(/…$/);
         expect(product.description).not.toMatch(/mechanica…$/);
+    });
+
+    it("names the product category and the city in every locale", () => {
+        const source = (category: string) => ({name: "Romanson TM 3238", brand: {name: "Romanson"},
+            category: {name: category}, description: {content: "### Romanson TM 3238\n\nСтальной корпус."}});
+        expect(productSeoContent(LocaleEnum.RU, source("Наручные часы"))).toEqual({
+            title: "Наручные часы Romanson TM 3238 — Vympel, Алматы",
+            description: "Наручные часы, магазин Vympel в Алматы. Стальной корпус.",
+        });
+        expect(productSeoContent(LocaleEnum.KZ, source("Қол сағаттар"))).toEqual({
+            title: "Romanson TM 3238 — Қол сағаттар | Vympel, Алматы",
+            description: "Қол сағаттар, Алматыдағы Vympel дүкені. Стальной корпус.",
+        });
+        expect(productSeoContent(LocaleEnum.EN, source("Wrist watches"))).toEqual({
+            title: "Romanson TM 3238 — Wrist watches | Vympel, Almaty",
+            description: "Wrist watches at the Vympel store in Almaty. Стальной корпус.",
+        });
+    });
+
+    it("does not repeat a category already present in the product name", () => {
+        expect(productSeoContent(LocaleEnum.RU, {name: "Настенные часы Rhythm CMG", category: {name: "Настенные часы"}}).title)
+            .toBe("Настенные часы Rhythm CMG — Vympel, Алматы");
+    });
+
+    it("keeps a description that consists only of a heading", () => {
+        expect(productSeoContent(LocaleEnum.RU, {name: "X", description: {content: "# Классика на каждый день"}}).description)
+            .toBe("Классика на каждый день");
     });
 
     it("uses a truthful localized fallback only when product description is absent", () => {

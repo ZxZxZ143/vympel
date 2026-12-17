@@ -77,6 +77,7 @@ try {
         await expectStatusAndText(origin, `/${locale}/brands/romanson?page=5`, 404, notFoundTitles[locale]);
         await expectPermanentRedirect(origin, `/${locale}/brands/romanson?page=1`, `/${locale}/brands/romanson`);
         await expectPermanentRedirect(origin, `/${locale}/brands/romanson?page=-1`, `/${locale}/brands/romanson`);
+        await expectPermanentRedirect(origin, `/${locale}/brands/romanson/listing`, `/${locale}/brands/romanson`);
         await expectPermanentRedirect(origin, `/${locale}/brands/romanson?page=02`, `/${locale}/brands/romanson?page=2`);
         await expectStatusAndText(origin, `/${locale}/catalog?search=Romanson&sort=priceAsc`, 200);
     }
@@ -95,6 +96,11 @@ try {
             notFoundTitles[locale]
         );
     }
+
+    // Root files and API-like names skip the locale proxy: they must be 404, never a 500.
+    for (const pathname of ["/llms.txt", "/ads.txt", "/apifoo"]) await expectStatusAndText(origin, pathname, 404);
+    await expectStatusAndText(origin, "/llms.txt", 404, notFoundTitles.ru);
+    await expectStatusAndText(origin, "/robots.txt", 200);
 
     await expectStatusAndText(origin, "/ru/product/999", 404, notFoundTitles.ru);
     await expectPermanentRedirect(
@@ -189,6 +195,17 @@ async function expectApprovedIndexingPolicy(originUrl) {
     assert.match(pageTwoHtml, /<link rel="canonical" href="[^"]*\/ru\/catalog\?page=2"/i);
     assert.match(pageTwoHtml, /href="\/ru\/catalog#catalog-product-list"/i, "page two must link crawlably to page one");
 
+    const brandHtml = await (await fetch(`${originUrl}/ru/brands/romanson`)).text();
+    assert.match(brandHtml, /href="\/ru\/brands\/romanson\?page=2#brand-product-list"/i, "cached brand page must server-render pagination links");
+    const brandPageTwo = await (await fetch(`${originUrl}/ru/brands/romanson?page=2`)).text();
+    assert.match(brandPageTwo, /<link rel="canonical" href="[^"]*\/ru\/brands\/romanson\?page=2"/i);
+    assert.doesNotMatch(brandPageTwo, /href="[^"]*\/listing/i, "the internal listing route must not leak into links");
+
+    const emptyCategory = await fetch(`${originUrl}/ru/catalog/WATCH_KIDS`);
+    const emptyCategoryHtml = await emptyCategory.text();
+    assert.equal(emptyCategory.status, 200);
+    assert.match(emptyCategoryHtml, /<meta name="robots" content="noindex, follow"/i, "an empty category must not be indexed");
+
     const productResponse = await fetch(`${originUrl}/en/product/1`);
     const productHtml = await productResponse.text();
     assert.match(productHtml, /Romanson TM9A19MMW\(BK\)/i);
@@ -225,6 +242,8 @@ async function expectApprovedIndexingPolicy(originUrl) {
     const sitemapText = await sitemapResponse.text();
     assert.equal(sitemapResponse.status, 200);
     assert.doesNotMatch(sitemapText, /cart|favorites/i);
+    assert.match(sitemapText, /\/ru\/catalog\/WATCH_WRIST</);
+    assert.doesNotMatch(sitemapText, /WATCH_KIDS/, "empty categories must stay out of the sitemap");
     const sitemapLocations = Array.from(sitemapText.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1]);
     assert.ok(sitemapLocations.length > 0, "approved sitemap must publish canonical routes");
     assert.ok(sitemapLocations.every((location) => !new URL(location).search), "sitemap must not contain query variants");
@@ -268,22 +287,22 @@ async function expectFavicon(originUrl) {
 function getMetadataExpectations() {
     return {
     ru: {
-        home: ["Vympel — официальный дистрибьютор премиальных часов", "авторизованный дистрибьютор"],
+        home: ["Вымпел (Vympel) — официальный дистрибьютор премиальных часов", "авторизованный дистрибьютор"],
         catalog: ["Каталог часов и аксессуаров — Vympel", "оригинальные наручные"],
         category: ["Наручные часы — Vympel", "Наручные часы в каталоге Vympel"],
-        product: ["Romanson TM9A19MMW(BK) — Vympel", "Мужские наручные часы Romanson"],
+        product: ["Наручные часы Romanson TM9A19MMW(BK) — Vympel, Алматы", "магазин Vympel в Алматы. Мужские наручные часы Romanson"],
         brands: ["Бренды часов — Vympel", "Romanson, Adriatica"],
         brand: ["ROMANSON — часы | Vympel", "Южнокорейский бренд"],
-        about: ["О компании Vympel — официальный магазин часов", "более 30 лет опыта"],
+        about: ["О компании Вымпел (Vympel) — официальный магазин часов", "более 30 лет опыта"],
         delivery: ["Доставка — Vympel", "доставки заказов Vympel"],
         payment: ["Оплата — Vympel", "Способы оплаты заказов Vympel"],
         guarantee: ["Гарантия — Vympel", "Условия гарантии"],
     },
     kz: {
-        home: ["Vympel — премиум сағаттардың ресми дистрибьюторы", "авторизацияланған дистрибьюторы"],
+        home: ["Вымпел (Vympel) — премиум сағаттардың ресми дистрибьюторы", "авторизацияланған дистрибьюторы"],
         catalog: ["Сағаттар мен аксессуарлар каталогы — Vympel", "түпнұсқа қол сағаттарын"],
         category: ["Қол сағаттары — Vympel", "Қол сағаттары Vympel каталогында"],
-        product: ["Romanson TM9A19MMW(BK) — Vympel", "Romanson ерлер қол сағаты"],
+        product: ["Romanson TM9A19MMW(BK) — Қол сағаттары | Vympel, Алматы", "Алматыдағы Vympel дүкені. Romanson ерлер қол сағаты"],
         brands: ["Сағат брендтері — Vympel", "Romanson, Adriatica"],
         brand: ["ROMANSON — сағаттар | Vympel", "Заманауи эстетика"],
         about: ["Vympel компаниясы туралы — ресми сағат дүкені", "30 жылдан астам тәжірибе"],
@@ -295,7 +314,7 @@ function getMetadataExpectations() {
         home: ["Vympel — official distributor of premium watches", "authorized distributor"],
         catalog: ["Watches and accessories catalog — Vympel", "original wristwatches"],
         category: ["Wrist watches — Vympel", "Explore Wrist watches"],
-        product: ["Romanson TM9A19MMW(BK) — Vympel", "Romanson men's wristwatch"],
+        product: ["Romanson TM9A19MMW(BK) — Wrist watches | Vympel, Almaty", "at the Vympel store in Almaty. Romanson men's wristwatch"],
         brands: ["Watch brands — Vympel", "Romanson, Adriatica"],
         brand: ["ROMANSON watches | Vympel", "A South Korean brand"],
         about: ["About Vympel — official watch store", "30+ years of experience"],
@@ -455,6 +474,11 @@ function createMockApi() {
             const locale = pathname.match(/^\/api\/public\/product\/catalog\/(ru|kz|en)$/)?.[1] ?? "ru";
             const requestedPage = Number(url.searchParams.get("page") ?? 0);
             const size = Number(url.searchParams.get("size") ?? 9);
+            if (size === 1 || size === 60 || url.searchParams.get("categoryCode") === "WATCH_KIDS") {
+                // Sitemap totals and product pages; WATCH_KIDS stands for a category without products.
+                const total = url.searchParams.get("categoryCode") === "WATCH_KIDS" ? 0 : 1;
+                return json(response, 200, page(total ? [product(locale)] : [], {size, totalElements: total, totalPages: total}));
+            }
             assert.ok(size === 9 || size === 15, "catalog uses 9; brand uses 15");
             if (size === 15) {
                 assert.ok(url.searchParams.has("brand"), "brand filter is required");
@@ -482,7 +506,7 @@ function createMockApi() {
 
         const allCategoriesMatch = pathname.match(/^\/api\/public\/category\/all\/(ru|kz|en)$/);
         if (allCategoriesMatch) {
-            return json(response, 200, [category("WATCH_WRIST", allCategoriesMatch[1])]);
+            return json(response, 200, [category("WATCH_WRIST", allCategoriesMatch[1]), category("WATCH_KIDS", allCategoriesMatch[1])]);
         }
 
         if (/^\/api\/public\/cms\/pages\//.test(pathname)) {

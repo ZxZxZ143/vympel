@@ -15,6 +15,7 @@ export type BrandPageData = PublicBrand & {
     description: string;
     historyParagraphs: string[];
     brandBannerSrc: string;
+    brandBannerMobileSrc: string;
     catalogBannerSrc?: string;
     hasCatalogBannerFallback: boolean;
 };
@@ -212,6 +213,8 @@ export function getBrandPageData(slug: string, locale: LocaleEnum): BrandPageDat
         description: content.description[locale] ?? content.description[LocaleEnum.RU],
         historyParagraphs: history.split(/\n{2,}/).map((paragraph) => paragraph.trim()).filter(Boolean),
         brandBannerSrc: content.brandBannerSrc,
+        // Centre crop of the same banner: scripts/generate-brand-mobile-banners.mjs.
+        brandBannerMobileSrc: `/mobile-banners/${brand.slug}.webp`,
         catalogBannerSrc,
         hasCatalogBannerFallback: !content.catalogBannerSrc && Boolean(catalogBannerSrc),
     };

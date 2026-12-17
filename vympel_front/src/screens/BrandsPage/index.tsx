@@ -10,6 +10,7 @@ import {Link} from "@/i18n/navigation";
 import {LocaleEnum} from "@/i18n/routing";
 import {PUBLIC_BRANDS, normalizeBrandLookup, type PublicBrand} from "@/config/brandRoutes";
 import {routes} from "@/config/routes";
+import {BRAND_REVALIDATE_SECONDS} from "@/lib/brandPageData";
 import {PUBLIC_BREADCRUMB_SEPARATOR} from "@/config/publicBreadcrumb";
 import HomeMotion from "@/components/HomePage/HomeMotion";
 
@@ -29,7 +30,7 @@ const BrandsPage = async ({locale}: Props) => {
     let brandOptions: ICatalogFilterOption[] | null = null;
 
     try {
-        const filters = await PublicApiController.getCatalogFilters(locale);
+        const filters = await PublicApiController.getCatalogFilters(locale, undefined, undefined, undefined, BRAND_REVALIDATE_SECONDS);
         brandOptions = filters?.filters.find((filter) => filter.key === "brand")?.options ?? null;
     } catch (error) {
         console.error(error);

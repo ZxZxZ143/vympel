@@ -42,6 +42,20 @@ describe("storefront sitemap", () => {
             .rejects.toThrow(/unavailable/);
     });
 
+    it("drops categories without products and fails when a total is unknown", async () => {
+        const api = (totals: Record<string, unknown>) => (async (input: URL) => {
+            if (input.pathname.endsWith("/category/all/ru")) {
+                return Response.json(Object.keys(totals).map((code, id) => ({id, code, name: code, parentId: null})));
+            }
+            const code = input.searchParams.get("categoryCode");
+            return Response.json(code ? {content: [], totalElements: totals[code]} : {content: [{id: 1}], totalPages: 1, totalElements: 1});
+        }) as unknown as typeof fetch;
+        const catalog = await fetchSitemapCatalog("https://api.example.test/api/public", api({WATCH_WRIST: 3, WATCH_KIDS: 0}));
+        expect(catalog.categories.map((category) => category.code)).toEqual(["WATCH_WRIST"]);
+        await expect(fetchSitemapCatalog("https://api.example.test/api/public", api({WATCH_WRIST: undefined})))
+            .rejects.toThrow(/category total/);
+    });
+
     it("requires the backend URL", async () => {
         await expect(fetchSitemapCatalog("", fetch)).rejects.toThrow(/required/);
     });

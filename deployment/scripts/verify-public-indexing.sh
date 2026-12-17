@@ -2,12 +2,14 @@
 # Verifies the production indexing contract of a running storefront:
 # no global noindex, indexable home page with canonical/hreflang on the
 # approved origin, robots.txt advertising the sitemap, and a non-empty
-# sitemap whose locations all use the approved origin.
+# sitemap whose locations all use the approved origin. With an optional media
+# URL it also proves that product photos are open to image search.
 set -eu
 
-origin=${1:?Usage: verify-public-indexing.sh STOREFRONT_ORIGIN CANONICAL_SITE_URL}
-canonical=${2:?Usage: verify-public-indexing.sh STOREFRONT_ORIGIN CANONICAL_SITE_URL}
+origin=${1:?Usage: verify-public-indexing.sh STOREFRONT_ORIGIN CANONICAL_SITE_URL [MEDIA_URL]}
+canonical=${2:?Usage: verify-public-indexing.sh STOREFRONT_ORIGIN CANONICAL_SITE_URL [MEDIA_URL]}
 canonical=${canonical%/}
+media=${3:-}
 
 case "$origin" in
   http://*|https://*) ;;
@@ -67,6 +69,14 @@ fi
 if ! printf '%s\n' "$locations" | grep -Eq "^$canonical/ru$"; then
   echo "Sitemap is missing the Russian home page" >&2
   exit 1
+fi
+
+if [ -n "$media" ]; then
+  curl --fail --silent --show-error --retry 3 --max-time 60 --head --output "$headers" "$media"
+  if grep -Eiq '^x-robots-tag:.*(noindex|none|noimageindex)' "$headers"; then
+    echo "Media response blocks image search with X-Robots-Tag: $media" >&2
+    exit 1
+  fi
 fi
 
 count=$(printf '%s\n' "$locations" | wc -l | tr -d ' ')

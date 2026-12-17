@@ -3,8 +3,10 @@ import {PublicApiController} from "@/api/controllers/PublicController";
 import {LocaleEnum} from "@/i18n/routing";
 import {normalizePageResponse} from "@/api/types/PageType";
 import type {ICatalogFiltersResponse, IProduct} from "@/api/types/ProductTypes";
-import {loadBrandProducts} from "./brandPageData";
+import {BrandFilterUnavailableError, loadBrandProducts} from "./brandPageData";
 import {PUBLIC_BRANDS} from "@/config/brandRoutes";
+import {getBrandPageData} from "@/config/brandPages";
+import {existsSync} from "node:fs";
 
 afterEach(() => vi.restoreAllMocks());
 function fixtures(count: number) {
@@ -39,8 +41,23 @@ describe("brand server pagination", () => {
             expect(fetch).toHaveBeenLastCalledWith(expect.objectContaining({lang: locale, page: 1, size: 15, filters: {brand: [data.brandFilterValue]}}));
         }
     });
+    it("caches only page one and tells a missing brand option from an outage", async () => {
+        const fetch = fixtures(57);
+        await loadBrandProducts(LocaleEnum.RU, "romanson", 1);
+        expect(fetch.mock.lastCall?.[0].revalidateSeconds).toBe(30);
+        await loadBrandProducts(LocaleEnum.RU, "romanson", 2);
+        expect(fetch.mock.lastCall?.[0].revalidateSeconds).toBeUndefined();
+        vi.mocked(PublicApiController.getCatalogFilters).mockResolvedValue({filters: []} as unknown as ICatalogFiltersResponse);
+        const {result} = await loadBrandProducts(LocaleEnum.KZ, "romanson", 1);
+        expect(result.status === "transient_error" && result.error).toBeInstanceOf(BrandFilterUnavailableError);
+    });
     it("preserves transient failures instead of inventing an empty or missing page", async () => {
         fixtures(16).mockRejectedValue(new Error("temporary"));
         expect((await loadBrandProducts(LocaleEnum.EN, "romanson", 2)).result.status).toBe("transient_error");
+    });
+    it("ships a mobile banner for every configured brand", () => {
+        for (const brand of PUBLIC_BRANDS) {
+            expect(existsSync(`public${getBrandPageData(brand.slug, LocaleEnum.RU)?.brandBannerMobileSrc}`)).toBe(true);
+        }
     });
 });

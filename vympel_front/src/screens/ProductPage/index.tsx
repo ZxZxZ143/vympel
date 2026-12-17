@@ -3,7 +3,7 @@ import {getTranslations} from "next-intl/server";
 
 import {LocaleEnum} from "@/i18n/routing";
 import {Link} from "@/i18n/navigation";
-import {PublicApiController} from "@/api/controllers/PublicController";
+import {loadProductPageExtras} from "@/lib/productPageExtras";
 import ProductGallery from "@/components/ProductPage/ProductGallery";
 import ProductSummary from "@/components/ProductPage/ProductSummary";
 import ProductDescription from "@/components/ProductPage/ProductDescription";
@@ -41,28 +41,7 @@ const ProductPage = async ({
     const catalogT = await getTranslations("catalog");
     const stateT = await getTranslations("states");
 
-    const [reviewsResult, cmsPage] = await Promise.all([
-        PublicApiController.getProductReviews({
-            productId,
-            lang: locale,
-            page: 0,
-            size: 15,
-            sort: "newest",
-        }).then((reviews) => ({
-            reviews,
-            loadError: false,
-        })).catch((error) => {
-            console.error(error);
-            return {
-                reviews: null,
-                loadError: true,
-            };
-        }),
-        PublicApiController.getCmsPage("product", locale).catch((error) => {
-            console.error(error);
-            return null;
-        }),
-    ]);
+    const {reviewsResult, cmsPage} = await loadProductPageExtras(productId, locale);
     const cmsBlocks = cmsPage?.blocks ?? [];
     const stateBannerBlock = findCmsBlock(cmsBlocks, "product.stateBanner");
     const stateBannerImages = cmsImageSources(stateBannerBlock, locale, "/product-banner.jpg");

@@ -5,8 +5,8 @@ import {loadCatalogCategory} from "../loadCatalogCategory";
 import {localizedPath, publicSeoMetadata, requireCanonicalSiteUrl} from "@/lib/seo";
 import {categorySeoContent, staticSeoContent} from "@/lib/seoContent";
 import {catalogHrefFromPolicy, classifyCatalogUrl} from "@/lib/catalogUrl";
-import {catalogRequestParams, type NextSearchParams, toUrlSearchParams} from "@/lib/catalogQuery";
-import {loadCatalogPageData} from "@/lib/catalogPageData";
+import {type NextSearchParams, toUrlSearchParams} from "@/lib/catalogQuery";
+import {isConfirmedEmpty, loadCatalogListing} from "@/lib/catalogPageData";
 import {notFound, permanentRedirect} from "next/navigation";
 import {routes} from "@/config/routes";
 import {isSiteIndexingEnabled} from "@/lib/siteIndexing";
@@ -27,10 +27,14 @@ export async function generateMetadata({params, searchParams}: Props) {
     const {locale, slug} = await params;
     if (slug.length !== 1) return {robots: {index: false, follow: false}};
     const policy = classifyCatalogUrl(slug[0], toUrlSearchParams(await searchParams));
-    const category = await loadCatalogCategory(policy.categoryCode, locale);
+    const [category, listing] = await Promise.all([
+        loadCatalogCategory(policy.categoryCode, locale),
+        // Filtered variants are never indexable, so only the clean category needs its size checked.
+        policy.indexable ? loadCatalogListing(locale, policy.categoryCode, policy.normalizedSearch) : null,
+    ]);
     const content = category ? categorySeoContent(locale, category.name) : staticSeoContent(locale, "catalog");
     return publicSeoMetadata(locale, ["catalog", policy.categoryCode ?? slug[0]], content, {
-        indexable: policy.indexable && Boolean(category),
+        indexable: policy.indexable && Boolean(category) && !(listing && isConfirmedEmpty(listing)),
         canonicalSearch: policy.canonicalSearch,
     });
 }
@@ -46,7 +50,7 @@ export default async function Page({ params, searchParams }: Props) {
     const categoryCode = policy.categoryCode;
     const [initialCategory, initialData] = await Promise.all([
         loadCatalogCategory(categoryCode, locale),
-        loadCatalogPageData(catalogRequestParams(locale, categoryCode, new URLSearchParams(policy.normalizedSearch))),
+        loadCatalogListing(locale, categoryCode, policy.normalizedSearch),
     ]);
     if (initialData.status === "out_of_range") notFound();
     if (initialData.status === "transient_error") console.error(initialData.error);

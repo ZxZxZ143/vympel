@@ -2,6 +2,12 @@
 
 ## Frontend Patterns That Work
 
+### Cached page one with live pagination
+
+* **When to use:** A public listing whose first page gets most traffic but which also supports `?page=N`.
+* **How:** Keep `searchParams` out of the main route and export `revalidate`; rewrite requests that have the query (`has: [{type: "query", key: "page"}]`) to a sibling dynamic route. Pass the public path to client components as a prop. Throw on API failure, so ISR keeps the last good page instead of caching an error. Return `[]` from `generateStaticParams`, because the API is unreachable during the image build.
+* **Why:** Reading `searchParams` makes the whole route dynamic. `useSearchParams` outside Suspense drops a static page to client rendering, and `usePathname` can see the rewritten path. The first brand page went from about 70 to 14 ms CPU per request, which matters with the 0.20 CPU storefront limit.
+
 ### Page-level JSON-LD in the App Router
 
 * **When to use:** Adding schema.org data to a public storefront page.
@@ -3062,6 +3068,10 @@
 * **Why:** Source props alone are not the browser contract. Shared gallery/selector URLs must be counted once, and responsive gallery bytes may add traffic while the selector still needs the original. Twenty real read-only observations passed; local derivative-byte estimates are not deployed AFTER results.
 
 ## Last Updated
+
+2026-12-17 — SEO fix lessons: (1) CMS defaults point to bundled files but arrive with `?v=<timestamp>`; strip the query before comparing with a local path. (2) `app/[locale]/layout.tsx` metadata runs before the locale check in the layout body, so every `generateMetadata` reachable with an unknown locale needs its own guard. (3) Only a successful response with `totalElements === 0` may deindex a category, never an API error. (4) Local Lighthouse home LCP varies between 4.4 and 6.9 s on the same code: compare several runs and never claim a gain from one. (5) `npm run test:production-status` needs a build with the same `SITE_INDEXING_ENABLED`; its metadata expectations must change together with `seoContent.ts`.
+
+2026-12-12 — SEO audit lessons: (1) indexing checks must cover `api.vympel.kz/media/*` too; `deployment/scripts/verify-public-indexing.sh` only looks at the storefront, so media kept `X-Robots-Tag: noindex` after launch. Check with `curl -sI -A "Googlebot-Image/1.0" <media URL>`. (2) Unknown root paths with a dot (`/llms.txt`, `/foo.xml`) return 500, not 404: the `src/proxy.ts` matcher skips them and there is no root `src/app/layout.tsx`. (3) `vympel.kz` hosted the shop's older site (`/item/{id}`, `/cat/{id}`); check Wayback before assuming the domain has no history.
 
 2026-12-12 — Deploy-script gotcha: never use `curl ... | grep -q` under `set -o pipefail` (grep exits early, curl gets SIGPIPE, the pipeline fails and the ERR trap rolls back a healthy release); capture the response into a variable first. Transient Maven Central 429 / GHCR EOF in Release Images: `gh run rerun <id> --failed`.
 

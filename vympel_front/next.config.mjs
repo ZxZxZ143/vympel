@@ -33,6 +33,22 @@ function mediaRemotePatterns() {
 const nextConfig = {
     output: "standalone",
     poweredByHeader: false,
+    // Upper age of any cached page: after an hour without visitors it is rebuilt before it is served.
+    expireTime: 3600,
+    async rewrites() {
+        return {
+            afterFiles: [
+                // Cached page one lives at /brands/{slug}; only requests with pagination need per-request rendering.
+                ...["page", "size"].map((key) => ({
+                    source: "/:locale(ru|kz|en)/brands/:brandSlug",
+                    has: [{type: "query", key}],
+                    destination: "/:locale/brands/:brandSlug/listing",
+                })),
+                // Unknown root files (/llms.txt) skip the locale proxy; give them the localized 404 page.
+                {source: "/:file([^/]+\\.[^/]+)", destination: "/ru/:file"},
+            ],
+        };
+    },
     async headers() {
         const indexingPolicy = readSiteIndexingPolicy();
         const headers = buildSecurityHeaders();
